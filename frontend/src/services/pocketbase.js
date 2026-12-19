@@ -19,3 +19,13 @@ export function getCurrentUser() {
 export function isAuthenticated() {
   return pb.authStore.isValid
 }
+
+export async function importUsers(rows, deactivateMissing) {
+  return pb.send('/api/presenceqr/users/import', {
+    method: 'POST',
+    body: {
+      rows,
+      deactivateMissing,
+    },
+  })
+}
