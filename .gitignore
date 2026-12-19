@@ -1,0 +1,18 @@
+# Dependencies
+node_modules/
+dist/
+
+# PocketBase runtime
+backend/pb_data/
+backend/pocketbase.exe
+backend/pocketbase.zip
+backend/pb_public/
+
+# ML artifacts
+ml/dataset/*.tmp
+
+# Environment and secrets
+.env
+.env.*
+*.pem
+*.key
