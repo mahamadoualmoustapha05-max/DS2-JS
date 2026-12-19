@@ -61,3 +61,17 @@ export async function closeSession(sessionId) {
     method: 'POST',
   })
 }
+
+export async function checkInWithQr(sessionId, token) {
+  return pb.send('/api/presenceqr/attendance/check-in', {
+    method: 'POST',
+    body: { seance: sessionId, token },
+  })
+}
+
+export async function checkInWithCode(code) {
+  return pb.send('/api/presenceqr/attendance/check-in', {
+    method: 'POST',
+    body: { code },
+  })
+}

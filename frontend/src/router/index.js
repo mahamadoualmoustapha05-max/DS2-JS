@@ -12,6 +12,7 @@ const router = createRouter({
     { path: '/login', name: 'login', component: LoginView, meta: { public: true } },
     { path: '/', redirect: '/login' },
     { path: '/etudiant', name: 'student', component: StudentView, meta: { roles: ['etudiant'] } },
+    { path: '/pointage', name: 'check-in', component: () => import('../views/CheckInView.vue'), meta: { roles: ['etudiant'] } },
     { path: '/enseignant', name: 'teacher', component: TeacherView, meta: { roles: ['enseignant'] } },
     { path: '/administrateur', name: 'admin', component: AdminView, meta: { roles: ['administrateur'] } },
     { path: '/profil', name: 'profile', component: ProfileView, meta: { roles: ['etudiant', 'enseignant', 'administrateur'] } },
@@ -32,7 +33,7 @@ router.beforeEach((to) => {
 
   const user = getCurrentUser()
   if (user?.must_change_password && to.name !== 'profile') {
-    return { name: 'profile' }
+    return { name: 'profile', query: { redirect: to.fullPath } }
   }
 
   const role = user?.role

@@ -358,3 +358,107 @@ routerAdd("POST", "/api/presenceqr/seances/{id}/close", (e) => {
   $app.save(session)
   return e.json(200, { id: session.id, statut: "cloturee" })
 }, $apis.requireAuth())
+
+routerAdd("POST", "/api/presenceqr/attendance/check-in", (e) => {
+  if (!e.auth || e.auth.get("role") != "etudiant" || !e.auth.getBool("actif")) {
+    throw new ForbiddenError("Un compte etudiant actif est necessaire pour pointer.")
+  }
+  if (e.auth.getBool("must_change_password")) {
+    throw new ForbiddenError("Changez votre mot de passe avant de pointer.")
+  }
+
+  const body = e.requestInfo().body || {}
+  const sessionId = String(body.seance || "")
+  const token = String(body.token || "")
+  const shortCode = String(body.code || "").trim().toUpperCase()
+  if ((!sessionId || !token) && !shortCode) {
+    throw new BadRequestError("Scannez le QR code ou saisissez le code de secours.")
+  }
+
+  const session = sessionId
+    ? $app.findRecordById("seances", sessionId)
+    : $app.findFirstRecordByData("seances", "code_court", shortCode)
+
+  if (session.get("statut") != "ouverte") {
+    throw new BadRequestError("Cette seance est fermee et n'accepte plus de pointage.")
+  }
+
+  const now = Date.now()
+  const startAt = Date.parse(session.getString("heure_debut"))
+  const endAt = Date.parse(session.getString("heure_fin"))
+  const graceMs = session.getInt("delai_grace") * 60 * 1000
+  if (now < startAt) {
+    throw new BadRequestError("Le pointage de cette seance n'est pas encore ouvert.")
+  }
+  if (now > endAt + graceMs) {
+    session.set("statut", "cloturee")
+    session.set("qr_token", "")
+    session.set("qr_expires_at", "")
+    $app.save(session)
+    throw new BadRequestError("Le delai de grace est termine. La seance est cloturee.")
+  }
+
+  if (session.get("groupe") != e.auth.get("groupe")) {
+    throw new ForbiddenError("Cette seance n'appartient pas a votre groupe.")
+  }
+
+  if (sessionId) {
+    const expiresAt = Date.parse(session.getString("qr_expires_at"))
+    if (!token || token != session.getString("qr_token") || !Number.isFinite(expiresAt) || now > expiresAt) {
+      throw new BadRequestError("Ce QR code a expire. Scannez le code actuellement affiche.")
+    }
+  }
+
+  if ($app.countRecords("presences", $dbx.hashExp({
+    seance: session.id,
+    etudiant: e.auth.id,
+  })) > 0) {
+    throw new BadRequestError("Votre presence est deja enregistree pour cette seance.")
+  }
+
+  const presence = new Record($app.findCollectionByNameOrId("presences"))
+  presence.set("seance", session.id)
+  presence.set("etudiant", e.auth.id)
+  presence.set("heure_serveur", new Date(now).toISOString())
+  presence.set("statut", now > startAt + session.getInt("seuil_retard") * 60 * 1000 ? "retard" : "present")
+  presence.set("ajout_manuel", false)
+  try {
+    $app.save(presence)
+  } catch (err) {
+    if ($app.countRecords("presences", $dbx.hashExp({
+      seance: session.id,
+      etudiant: e.auth.id,
+    })) > 0) {
+      throw new BadRequestError("Votre presence est deja enregistree pour cette seance.")
+    }
+    throw err
+  }
+
+  return e.json(201, {
+    seance: session.id,
+    heure_serveur: presence.get("heure_serveur"),
+    statut: presence.get("statut"),
+  })
+}, $apis.requireAuth())
+
+cronAdd("presenceqr_auto_close_sessions", "* * * * *", () => {
+  const openSessions = $app.findRecordsByFilter(
+    "seances",
+    "statut = {:status}",
+    "",
+    1000,
+    0,
+    { status: "ouverte" },
+  )
+  const now = Date.now()
+  for (const session of openSessions) {
+    const endAt = Date.parse(session.getString("heure_fin"))
+    const graceMs = session.getInt("delai_grace") * 60 * 1000
+    if (now > endAt + graceMs) {
+      session.set("statut", "cloturee")
+      session.set("qr_token", "")
+      session.set("qr_expires_at", "")
+      $app.save(session)
+    }
+  }
+})

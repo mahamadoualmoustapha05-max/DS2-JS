@@ -1,8 +1,7 @@
 <script setup>
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { login } from '../services/pocketbase'
-import { getCurrentUser } from '../services/pocketbase'
+import { getCurrentUser, login } from '../services/pocketbase'
 
 const route = useRoute()
 const router = useRouter()
@@ -14,7 +13,8 @@ async function submit() {
   error.value = ''
   try {
     await login(email.value.trim(), password.value)
-    await router.replace(route.query.redirect || roleRoute())
+    const redirect = route.query.redirect
+    await router.replace(typeof redirect === 'string' ? redirect : roleRoute())
   } catch (err) {
     error.value = err?.response?.message || 'Identifiants incorrects.'
   }

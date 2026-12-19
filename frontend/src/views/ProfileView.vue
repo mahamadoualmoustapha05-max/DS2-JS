@@ -1,7 +1,10 @@
 <script setup>
 import { computed, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { getCurrentUser, pb } from '../services/pocketbase'
 
+const route = useRoute()
+const router = useRouter()
 const user = computed(() => getCurrentUser())
 const oldPassword = ref('')
 const password = ref('')
@@ -13,16 +16,28 @@ async function changePassword() {
   message.value = ''
   error.value = ''
   try {
-    await pb.collection('users').update(user.value.id, {
+    const updatedUser = await pb.collection('users').update(user.value.id, {
       oldPassword: oldPassword.value,
       password: password.value,
       passwordConfirm: passwordConfirm.value,
       must_change_password: false,
     })
+    pb.authStore.save(pb.authStore.token, updatedUser)
     oldPassword.value = ''
     password.value = ''
     passwordConfirm.value = ''
     message.value = 'Mot de passe modifié.'
+    const redirect = route.query.redirect
+    if (typeof redirect === 'string') {
+      await router.replace(redirect)
+    } else {
+      const roleRoute = {
+        etudiant: 'student',
+        enseignant: 'teacher',
+        administrateur: 'admin',
+      }[updatedUser.role]
+      if (roleRoute) await router.replace({ name: roleRoute })
+    }
   } catch (err) {
     error.value = err?.response?.message || 'Modification impossible.'
   }
