@@ -39,3 +39,25 @@ export async function resetUserPassword(userId) {
 export async function getAdminUsers() {
   return pb.send('/api/presenceqr/users')
 }
+
+export async function createSession(data) {
+  return pb.send('/api/presenceqr/seances', { method: 'POST', body: data })
+}
+
+export async function openSession(sessionId) {
+  return pb.send(`/api/presenceqr/seances/${encodeURIComponent(sessionId)}/open`, {
+    method: 'POST',
+  })
+}
+
+export async function renewSessionQr(sessionId) {
+  return pb.send(`/api/presenceqr/seances/${encodeURIComponent(sessionId)}/qr`, {
+    method: 'POST',
+  })
+}
+
+export async function closeSession(sessionId) {
+  return pb.send(`/api/presenceqr/seances/${encodeURIComponent(sessionId)}/close`, {
+    method: 'POST',
+  })
+}

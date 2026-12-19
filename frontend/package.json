@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "pocketbase": "^0.29.0",
+    "qrcode": "^1.5.4",
     "vue": "^3.5.48",
     "vue-router": "^5.7.6"
   },
