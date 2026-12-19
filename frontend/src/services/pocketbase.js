@@ -29,3 +29,13 @@ export async function importUsers(rows, deactivateMissing) {
     },
   })
 }
+
+export async function resetUserPassword(userId) {
+  return pb.send(`/api/presenceqr/users/${encodeURIComponent(userId)}/reset-password`, {
+    method: 'POST',
+  })
+}
+
+export async function getAdminUsers() {
+  return pb.send('/api/presenceqr/users')
+}

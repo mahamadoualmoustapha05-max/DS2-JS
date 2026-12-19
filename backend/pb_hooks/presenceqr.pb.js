@@ -82,7 +82,7 @@ routerAdd("POST", "/api/presenceqr/users/import", (e) => {
   for (let index = 0; index < rows.length; index++) {
     const row = rows[index]
     const line = index + 2
-    const name = String(row.name || "").trim()
+    const name = String(row.name || row.nom || "").trim()
     const email = String(row.email || "").trim().toLowerCase()
     const groupName = String(row.groupe || "").trim()
     const role = String(row.role || "etudiant").trim().toLowerCase()
@@ -167,4 +167,38 @@ routerAdd("POST", "/api/presenceqr/users/import", (e) => {
   }
 
   return e.json(200, { created, updated, rejected, deactivated })
+}, $apis.requireAuth())
+
+routerAdd("POST", "/api/presenceqr/users/{id}/reset-password", (e) => {
+  if (!e.auth || e.auth.get("role") != "administrateur") {
+    throw new ForbiddenError("Seul un administrateur peut reinitialiser un mot de passe.")
+  }
+
+  const user = $app.findRecordById("users", e.request.pathValue("id"))
+  const initialPassword = $security.randomString(16)
+  user.setPassword(initialPassword)
+  user.set("must_change_password", true)
+  $app.save(user)
+
+  return e.json(200, {
+    email: user.email(),
+    initialPassword,
+    mustChangePassword: true,
+  })
+}, $apis.requireAuth())
+
+routerAdd("GET", "/api/presenceqr/users", (e) => {
+  if (!e.auth || e.auth.get("role") != "administrateur") {
+    throw new ForbiddenError("Seul un administrateur peut consulter les utilisateurs.")
+  }
+
+  const users = $app.findRecordsByFilter("users", "", "name", 1000, 0)
+  return e.json(200, users.map((user) => ({
+    id: user.id,
+    name: user.get("name"),
+    email: user.email(),
+    role: user.get("role"),
+    groupe: user.get("groupe"),
+    actif: user.getBool("actif"),
+  })))
 }, $apis.requireAuth())
