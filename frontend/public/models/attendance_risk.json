@@ -1,0 +1,187 @@
+{
+  "format_version": 1,
+  "purpose": "Suggestion locale du risque d'absence a la prochaine seance.",
+  "architecture": "tiny_mlp",
+  "training_seed": 20261221,
+  "input_features": [
+    "recent_attendance_rate",
+    "consecutive_absences",
+    "session_start_hour"
+  ],
+  "normalization": {
+    "recent_attendance_rate": "fraction 0..1 sur les cinq dernieres seances",
+    "consecutive_absences": "absences consecutives / 5, plafonnees a 1",
+    "session_start_hour": "heure UTC de debut / 23"
+  },
+  "model": {
+    "architecture": "tiny_mlp",
+    "input_weights": [
+      [
+        -0.953705266813263,
+        1.133872696159954,
+        -0.10132575911730325
+      ],
+      [
+        -1.9105781638022918,
+        2.0856436715780298,
+        0.29741689319516446
+      ],
+      [
+        0.031039395411182048,
+        -0.43862828134949533,
+        0.023988324918712594
+      ],
+      [
+        -2.1673529677288137,
+        3.01117449744682,
+        -0.9686817172155945
+      ],
+      [
+        0.150924571417385,
+        -0.42906962008714455,
+        -0.18641129963241737
+      ]
+    ],
+    "hidden_biases": [
+      0.6583910106417953,
+      -1.0626124134300396,
+      0.012687726043019997,
+      1.7546352727691772,
+      0.03883894442210533
+    ],
+    "output_weights": [
+      0.17143132263957447,
+      1.5563573872678158,
+      -0.04551468803421863,
+      0.7320487689187092,
+      -0.0568487931046494
+    ],
+    "output_bias": 0.7292044214107367
+  },
+  "feature_importance": [
+    {
+      "feature": "consecutive_absences",
+      "importance": 0.4894339048074092
+    },
+    {
+      "feature": "recent_attendance_rate",
+      "importance": 0.4072374915122071
+    },
+    {
+      "feature": "session_start_hour",
+      "importance": 0.10332860368038367
+    }
+  ],
+  "validation_thresholds": [
+    {
+      "threshold": 0.1,
+      "absences_detected": 264,
+      "false_alerts": 384,
+      "actual_absences": 264
+    },
+    {
+      "threshold": 0.15,
+      "absences_detected": 236,
+      "false_alerts": 223,
+      "actual_absences": 264
+    },
+    {
+      "threshold": 0.2,
+      "absences_detected": 215,
+      "false_alerts": 118,
+      "actual_absences": 264
+    },
+    {
+      "threshold": 0.25,
+      "absences_detected": 206,
+      "false_alerts": 99,
+      "actual_absences": 264
+    },
+    {
+      "threshold": 0.3,
+      "absences_detected": 195,
+      "false_alerts": 53,
+      "actual_absences": 264
+    },
+    {
+      "threshold": 0.35,
+      "absences_detected": 190,
+      "false_alerts": 43,
+      "actual_absences": 264
+    },
+    {
+      "threshold": 0.4,
+      "absences_detected": 182,
+      "false_alerts": 29,
+      "actual_absences": 264
+    },
+    {
+      "threshold": 0.45,
+      "absences_detected": 176,
+      "false_alerts": 21,
+      "actual_absences": 264
+    },
+    {
+      "threshold": 0.5,
+      "absences_detected": 173,
+      "false_alerts": 18,
+      "actual_absences": 264
+    },
+    {
+      "threshold": 0.55,
+      "absences_detected": 168,
+      "false_alerts": 15,
+      "actual_absences": 264
+    },
+    {
+      "threshold": 0.6,
+      "absences_detected": 164,
+      "false_alerts": 15,
+      "actual_absences": 264
+    },
+    {
+      "threshold": 0.65,
+      "absences_detected": 162,
+      "false_alerts": 13,
+      "actual_absences": 264
+    },
+    {
+      "threshold": 0.7,
+      "absences_detected": 160,
+      "false_alerts": 12,
+      "actual_absences": 264
+    },
+    {
+      "threshold": 0.75,
+      "absences_detected": 158,
+      "false_alerts": 11,
+      "actual_absences": 264
+    },
+    {
+      "threshold": 0.8,
+      "absences_detected": 139,
+      "false_alerts": 8,
+      "actual_absences": 264
+    },
+    {
+      "threshold": 0.85,
+      "absences_detected": 134,
+      "false_alerts": 8,
+      "actual_absences": 264
+    },
+    {
+      "threshold": 0.9,
+      "absences_detected": 120,
+      "false_alerts": 5,
+      "actual_absences": 264
+    },
+    {
+      "threshold": 0.95,
+      "absences_detected": 100,
+      "false_alerts": 3,
+      "actual_absences": 264
+    }
+  ],
+  "default_threshold": 0.6,
+  "caution": "Score appris uniquement sur des donnees synthetiques; aucune performance sur de vrais etudiants n'est etablie."
+}

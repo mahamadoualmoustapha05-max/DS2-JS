@@ -1,13 +1,28 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import QRCode from 'qrcode'
 import { getCurrentUser, pb } from '../services/pocketbase'
 import {
   closeSession as closeTeacherSession,
   createSession,
+  decideJustification,
+  getModuleSummary,
+  getPendingJustifications,
+  getSessionAttendance,
+  getSessionWatchlist,
   openSession,
   renewSessionQr,
+  updateManualPresence,
 } from '../services/pocketbase'
+import {
+  exportModuleSummaryPdf,
+  exportSessionAttendancePdf,
+} from '../services/reports'
+import {
+  explainRiskFactors,
+  getThresholdSummary,
+  predictAbsenceProbability,
+} from '../services/attendance-risk'
 
 const user = getCurrentUser()
 const modules = ref([])
@@ -19,6 +34,20 @@ const saving = ref(false)
 const activeSession = ref(null)
 const qrImage = ref('')
 const qrExpiresAt = ref('')
+const attendance = ref(null)
+const attendanceSessionId = ref('')
+const attendanceLoading = ref(false)
+const pendingJustifications = ref([])
+const justificationComments = ref({})
+const selectedModuleId = ref('')
+const moduleSummary = ref(null)
+const watchlistSession = ref(null)
+const watchlistStudents = ref([])
+const watchlistLoading = ref(false)
+const watchlistUnavailable = ref(false)
+const watchlistModel = ref(null)
+const alertThreshold = ref(0.6)
+const chartCanvas = ref(null)
 const form = ref({
   module: '',
   groupe: '',
@@ -29,6 +58,27 @@ const form = ref({
   seuil_retard: 15,
 })
 let refreshTimer
+let presenceChart
+
+const watchlistPredictions = computed(() => {
+  if (!watchlistModel.value) return []
+  return watchlistStudents.value
+    .map((student) => {
+      const score = predictAbsenceProbability(watchlistModel.value, student.features)
+      return {
+        ...student,
+        score,
+        confidence: Math.max(score, 1 - score),
+        explanation: explainRiskFactors(student, watchlistModel.value),
+      }
+    })
+    .filter((student) => student.score >= alertThreshold.value)
+    .sort((left, right) => right.score - left.score)
+})
+
+const watchlistValidationSummary = computed(() => (
+  getThresholdSummary(watchlistModel.value, alertThreshold.value)
+))
 
 const availableModules = computed(() => modules.value.filter((module) => {
   const assignedTeachers = Array.isArray(module.enseignants)
@@ -85,8 +135,167 @@ async function loadData() {
     if (!form.value.groupe && groupRecords.length) {
       form.value.groupe = groupRecords[0].id
     }
+    if (!selectedModuleId.value && availableModules.value.length) {
+      selectedModuleId.value = availableModules.value[0].id
+    }
   } catch (err) {
     displayError(err, 'Impossible de charger les séances et le référentiel.')
+  }
+}
+
+async function loadAttendance() {
+  if (!attendanceSessionId.value) return
+  const sessionId = attendanceSessionId.value
+  attendanceLoading.value = true
+  try {
+    const result = await getSessionAttendance(sessionId)
+    if (attendanceSessionId.value === sessionId) attendance.value = result
+  } catch (err) {
+    displayError(err, 'Impossible de charger la feuille de présence.')
+  } finally {
+    attendanceLoading.value = false
+  }
+}
+
+async function showAttendance(session) {
+  error.value = ''
+  try {
+    if (attendanceSessionId.value !== session.id) {
+      await pb.collection('presences').unsubscribe('*')
+      attendanceSessionId.value = session.id
+      attendance.value = null
+      await pb.collection('presences').subscribe(
+        '*',
+        () => loadAttendance(),
+        { filter: `seance = "${session.id}"` },
+      )
+    }
+    await loadAttendance()
+  } catch (err) {
+    displayError(err, 'Impossible de s’abonner au suivi en direct.')
+  }
+}
+
+async function changePresence(studentId, action) {
+  if (!attendanceSessionId.value) return
+  error.value = ''
+  saving.value = true
+  try {
+    await updateManualPresence(attendanceSessionId.value, studentId, action)
+    notice.value = action === 'ajouter' ? 'Présence ajoutée et inscrite dans le journal d’audit.' : 'Présence retirée et inscrite dans le journal d’audit.'
+    await loadAttendance()
+  } catch (err) {
+    displayError(err, 'Impossible de modifier cette présence.')
+  } finally {
+    saving.value = false
+  }
+}
+
+async function loadModuleSummary() {
+  if (!selectedModuleId.value) {
+    moduleSummary.value = null
+    return
+  }
+  try {
+    moduleSummary.value = await getModuleSummary(selectedModuleId.value)
+  } catch (err) {
+    displayError(err, 'Impossible de charger le bilan du module.')
+  }
+}
+
+async function showWatchlist(session) {
+  watchlistLoading.value = true
+  watchlistUnavailable.value = false
+  watchlistModel.value = null
+  watchlistSession.value = session
+  watchlistStudents.value = []
+  try {
+    const [result, modelResponse] = await Promise.all([
+      getSessionWatchlist(session.id),
+      fetch('/models/attendance_risk.json', { cache: 'no-cache' }),
+    ])
+    if (!modelResponse.ok) {
+      watchlistUnavailable.value = true
+      return
+    }
+    const model = await modelResponse.json()
+    if (model.format_version !== 1 || !Array.isArray(model.input_features)) {
+      throw new Error('Le fichier du modèle IA est invalide.')
+    }
+    watchlistModel.value = model
+    watchlistStudents.value = result.etudiants
+    alertThreshold.value = model.default_threshold
+  } catch (err) {
+    displayError(err, 'Impossible de charger la liste à surveiller.')
+    watchlistSession.value = null
+  } finally {
+    watchlistLoading.value = false
+  }
+}
+
+async function renderModuleChart() {
+  if (!chartCanvas.value || !moduleSummary.value) return
+  const { default: Chart } = await import('chart.js/auto')
+  if (presenceChart) presenceChart.destroy()
+  presenceChart = new Chart(chartCanvas.value, {
+    type: 'bar',
+    data: {
+      labels: moduleSummary.value.etudiants.map((student) => student.nom),
+      datasets: [{
+        label: 'Présence (%)',
+        data: moduleSummary.value.etudiants.map((student) => student.taux),
+        backgroundColor: '#1675bd',
+        borderRadius: 4,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: { y: { beginAtZero: true, max: 100 } },
+      plugins: { legend: { display: false } },
+    },
+  })
+}
+
+async function loadJustifications() {
+  try {
+    pendingJustifications.value = await getPendingJustifications()
+  } catch (err) {
+    displayError(err, 'Impossible de charger les justifications en attente.')
+  }
+}
+
+async function processJustification(item, statut) {
+  error.value = ''
+  saving.value = true
+  try {
+    await decideJustification(item.id, statut, justificationComments.value[item.id] || '')
+    notice.value = statut === 'accepte' ? 'Justification acceptée.' : 'Justification refusée.'
+    await loadJustifications()
+  } catch (err) {
+    displayError(err, 'Impossible de traiter cette justification.')
+  } finally {
+    saving.value = false
+  }
+}
+
+async function exportSessionReport() {
+  if (!attendance.value) return
+  const session = sessions.value.find((item) => item.id === attendanceSessionId.value)
+  if (!session) return
+  try {
+    await exportSessionAttendancePdf(session, attendance.value)
+  } catch (err) {
+    displayError(err, 'Impossible de générer le PDF de présence.')
+  }
+}
+
+async function exportModuleReport() {
+  if (!moduleSummary.value) return
+  try {
+    await exportModuleSummaryPdf(moduleSummary.value)
+  } catch (err) {
+    displayError(err, 'Impossible de générer le bilan PDF.')
   }
 }
 
@@ -188,8 +397,26 @@ async function closeSession(session) {
   }
 }
 
-onMounted(loadData)
-onUnmounted(() => clearTimeout(refreshTimer))
+watch(selectedModuleId, loadModuleSummary)
+watch(moduleSummary, async () => {
+  await nextTick()
+  if (!moduleSummary.value) {
+    presenceChart?.destroy()
+    presenceChart = null
+    return
+  }
+  await renderModuleChart()
+})
+
+onMounted(async () => {
+  await loadData()
+  await loadJustifications()
+})
+onUnmounted(() => {
+  clearTimeout(refreshTimer)
+  pb.collection('presences').unsubscribe('*')
+  if (presenceChart) presenceChart.destroy()
+})
 </script>
 
 <template>
@@ -254,6 +481,23 @@ onUnmounted(() => clearTimeout(refreshTimer))
           </div>
           <div class="actions">
             <button
+              type="button"
+              class="secondary"
+              :disabled="saving"
+              @click="showAttendance(session)"
+            >
+              Suivi des présences
+            </button>
+            <button
+              v-if="session.statut !== 'cloturee' && new Date(session.heure_debut) > new Date()"
+              type="button"
+              class="secondary"
+              :disabled="saving || watchlistLoading"
+              @click="showWatchlist(session)"
+            >
+              Liste à surveiller
+            </button>
+            <button
               v-if="session.statut !== 'cloturee'"
               type="button"
               :disabled="saving"
@@ -274,6 +518,122 @@ onUnmounted(() => clearTimeout(refreshTimer))
         </li>
       </ul>
     </section>
+
+    <section v-if="watchlistSession" class="teacher-section" aria-live="polite">
+      <h2>À surveiller avant la séance</h2>
+      <p>{{ watchlistSession.expand?.module?.nom || 'Séance' }} · {{ formatDate(watchlistSession.heure_debut) }}</p>
+      <p v-if="watchlistLoading" class="muted">Calcul de la suggestion…</p>
+      <p v-else-if="watchlistUnavailable" class="degraded-message" role="status">
+        Le modèle IA est indisponible. La liste à surveiller n’est pas calculée; les autres fonctions de présence restent disponibles.
+      </p>
+      <template v-else-if="watchlistModel">
+        <p class="muted">
+          Suggestion uniquement, basée sur des données synthétiques; elle ne décide ni ne sanctionne personne.
+          Le score est indicatif et peut être ignoré.
+        </p>
+        <label class="threshold-control">
+          Seuil d’alerte : {{ Math.round(alertThreshold * 100) }} %
+          <input v-model.number="alertThreshold" type="range" min="0.1" max="0.95" step="0.05" />
+        </label>
+        <div class="attendance-summary">
+          <strong>{{ watchlistPredictions.length }} étudiant(s) à surveiller dans ce groupe</strong>
+          <span v-if="watchlistValidationSummary">
+            Validation synthétique à ce seuil :
+            {{ watchlistValidationSummary.absences_detected }} absence(s) détectée(s),
+            {{ watchlistValidationSummary.false_alerts }} fausse(s) alerte(s).
+          </span>
+        </div>
+        <p v-if="watchlistPredictions.length === 0" class="muted">
+          Aucun score ne dépasse ce seuil. Cela ne garantit pas la présence des autres étudiants.
+        </p>
+        <ul class="watchlist">
+          <li v-for="student in watchlistPredictions" :key="student.id">
+            <strong>{{ student.nom }}</strong>
+            <span>Risque estimé : {{ Math.round(student.score * 100) }} % · confiance indicative : {{ Math.round(student.confidence * 100) }} %</span>
+            <span>{{ student.explanation }}</span>
+          </li>
+        </ul>
+        <p class="muted">
+          Facteurs du modèle : {{ watchlistModel.feature_importance.map((item) => item.feature.replaceAll('_', ' ')).join(', ') }}.
+          Leur importance décrit le modèle synthétique, pas une causalité réelle.
+        </p>
+      </template>
+    </section>
+
+    <section v-if="attendance" class="teacher-section">
+      <h2>Suivi en direct</h2>
+      <p v-if="attendanceLoading" class="muted">Actualisation…</p>
+      <div class="attendance-summary" aria-live="polite">
+        <strong>{{ attendance.presences.length }} / {{ attendance.effectif }} présents</strong>
+        <span>{{ attendance.presences.filter((item) => item.statut === 'retard').length }} en retard</span>
+        <span>{{ Math.max(0, attendance.effectif - attendance.presences.length) }} absents</span>
+      </div>
+      <button type="button" class="secondary" @click="exportSessionReport">Exporter la feuille PDF</button>
+      <p v-if="attendance.seance.statut === 'ouverte'" class="muted">
+        Les présences se mettent à jour automatiquement. Les modifications manuelles sont journalisées.
+      </p>
+      <ul class="attendance-list">
+        <li v-for="student in attendance.etudiants" :key="student.id">
+          <div>
+            <strong>{{ student.nom }}</strong>
+            <span v-if="attendance.presences.find((item) => item.etudiant === student.id)">
+              {{ attendance.presences.find((item) => item.etudiant === student.id).statut === 'retard' ? 'En retard' : 'Présent' }}
+              · {{ formatDate(attendance.presences.find((item) => item.etudiant === student.id).heure_serveur) }}
+              <small v-if="attendance.presences.find((item) => item.etudiant === student.id).ajout_manuel">Ajout manuel</small>
+            </span>
+            <span v-else class="muted">Absent</span>
+          </div>
+          <button
+            type="button"
+            :class="attendance.presences.some((item) => item.etudiant === student.id) ? 'danger' : 'secondary'"
+            :disabled="saving || (attendance.seance.statut !== 'ouverte' && !attendance.presences.some((item) => item.etudiant === student.id))"
+            @click="changePresence(student.id, attendance.presences.some((item) => item.etudiant === student.id) ? 'retirer' : 'ajouter')"
+          >
+            {{ attendance.presences.some((item) => item.etudiant === student.id) ? 'Retirer' : 'Ajouter' }}
+          </button>
+        </li>
+      </ul>
+    </section>
+
+    <section class="teacher-section">
+      <h2>Bilan par module</h2>
+      <label class="module-picker">
+        Module
+        <select v-model="selectedModuleId">
+          <option v-for="module in availableModules" :key="module.id" :value="module.id">
+            {{ module.code }} — {{ module.nom }}
+          </option>
+        </select>
+      </label>
+      <template v-if="moduleSummary">
+        <div class="attendance-summary">
+          <span>{{ moduleSummary.seances }} séance(s)</span>
+          <span>{{ moduleSummary.taux }} % de présence</span>
+          <span>{{ moduleSummary.retards }} retard(s)</span>
+          <button type="button" class="secondary" @click="exportModuleReport">Exporter le bilan PDF</button>
+        </div>
+        <div class="chart-container"><canvas ref="chartCanvas" aria-label="Taux de présence par étudiant"></canvas></div>
+      </template>
+    </section>
+
+    <section class="teacher-section">
+      <h2>Justifications d’absence</h2>
+      <p v-if="pendingJustifications.length === 0" class="muted">Aucune justification en attente.</p>
+      <ul class="justification-list">
+        <li v-for="item in pendingJustifications" :key="item.id">
+          <strong>{{ item.nom }} · {{ item.module }} · {{ formatDate(item.heure_debut) }}</strong>
+          <p>{{ item.motif }}</p>
+          <label>
+            Commentaire (facultatif)
+            <textarea v-model="justificationComments[item.id]" maxlength="2000" rows="2"></textarea>
+          </label>
+          <div class="actions">
+            <button type="button" :disabled="saving" @click="processJustification(item, 'accepte')">Accepter</button>
+            <button type="button" class="danger" :disabled="saving" @click="processJustification(item, 'refuse')">Refuser</button>
+          </div>
+        </li>
+      </ul>
+    </section>
   </section>
 </template>
 
@@ -290,6 +650,7 @@ onUnmounted(() => clearTimeout(refreshTimer))
 .session-list li > div:first-child { display: grid; gap: 0.3rem; }
 .session-list span { color: #64748b; font-size: 0.9rem; }
 .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.actions .secondary, .attendance-list button.secondary, .attendance-summary .secondary { color: #18304a; background: #e8eef5; }
 .status { width: fit-content; padding: 0.15rem 0.45rem; border-radius: 99px; background: #e8eef5; }
 .status-ouverte { color: #157347 !important; background: #e6f4ec; }
 .status-cloturee { color: #b42318 !important; background: #fce8e6; }
@@ -301,8 +662,26 @@ onUnmounted(() => clearTimeout(refreshTimer))
 .muted { color: #64748b; }
 .error { color: #b42318; }
 .success { color: #157347; }
+.attendance-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin: 0.75rem 0; padding: 0.8rem; background: #f3f6f9; border-radius: 6px; }
+.attendance-list, .justification-list { list-style: none; padding: 0; }
+.attendance-list li, .justification-list li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.7rem 0; border-bottom: 1px solid #edf1f5; }
+.attendance-list li > div { display: grid; gap: 0.25rem; }
+.attendance-list span, .attendance-list small { color: #64748b; font-size: 0.9rem; }
+.attendance-list button, .justification-list button { border: 0; border-radius: 4px; padding: 0.55rem 0.75rem; color: white; background: #1675bd; cursor: pointer; }
+.module-picker { display: grid; max-width: 420px; gap: 0.35rem; }
+.module-picker select, .justification-list textarea { padding: 0.6rem; border: 1px solid #bdcbd9; border-radius: 4px; }
+.chart-container { position: relative; height: 320px; margin: 1rem 0; }
+.justification-list li { align-items: stretch; flex-direction: column; }
+.justification-list p { margin: 0; white-space: pre-wrap; }
+.threshold-control { display: grid; max-width: 420px; gap: 0.4rem; margin: 1rem 0; }
+.watchlist { list-style: none; padding: 0; }
+.watchlist li { display: grid; gap: 0.35rem; padding: 0.75rem 0; border-bottom: 1px solid #edf1f5; }
+.watchlist span, .degraded-message { color: #64748b; }
+.degraded-message { padding: 0.8rem; border-left: 4px solid #d97706; background: #fff7ed; }
+.justification-list label { display: grid; gap: 0.35rem; }
 @media (max-width: 680px) {
   .session-list li { align-items: stretch; flex-direction: column; }
   .actions { flex-direction: column; }
+  .attendance-list li { align-items: stretch; }
 }
 </style>

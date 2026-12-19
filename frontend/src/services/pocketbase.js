@@ -75,3 +75,48 @@ export async function checkInWithCode(code) {
     body: { code },
   })
 }
+
+export async function getSessionAttendance(sessionId) {
+  return pb.send(`/api/presenceqr/seances/${encodeURIComponent(sessionId)}/attendance`)
+}
+
+export async function updateManualPresence(sessionId, studentId, action) {
+  return pb.send(`/api/presenceqr/seances/${encodeURIComponent(sessionId)}/presences/manual`, {
+    method: 'POST',
+    body: { etudiant: studentId, action },
+  })
+}
+
+export async function getModuleSummary(moduleId) {
+  return pb.send(`/api/presenceqr/modules/${encodeURIComponent(moduleId)}/summary`)
+}
+
+export async function getSessionWatchlist(sessionId) {
+  return pb.send(`/api/presenceqr/seances/${encodeURIComponent(sessionId)}/watchlist`)
+}
+
+export async function getEligibleJustifications() {
+  return pb.send('/api/presenceqr/justifications/eligible')
+}
+
+export async function getMyJustifications() {
+  return pb.send('/api/presenceqr/student/justifications')
+}
+
+export async function submitJustification(seance, motif) {
+  return pb.send('/api/presenceqr/justifications', {
+    method: 'POST',
+    body: { seance, motif },
+  })
+}
+
+export async function getPendingJustifications() {
+  return pb.send('/api/presenceqr/teacher/justifications')
+}
+
+export async function decideJustification(id, statut, commentaire) {
+  return pb.send(`/api/presenceqr/justifications/${encodeURIComponent(id)}/decision`, {
+    method: 'POST',
+    body: { statut, commentaire },
+  })
+}

@@ -1,0 +1,660 @@
+{
+  "dataset_a": "generator_a.csv",
+  "dataset_b": "generator_b.csv",
+  "generator_seeds": {
+    "generator_a": 20261219,
+    "generator_b": 20261220
+  },
+  "dataset_class_distribution": {
+    "generator_a": {
+      "examples": 4320,
+      "present": 2578,
+      "absent": 1742,
+      "absence_rate": 0.40324074074074073
+    },
+    "generator_b": {
+      "examples": 2880,
+      "present": 1274,
+      "absent": 1606,
+      "absence_rate": 0.5576388888888889
+    }
+  },
+  "split": {
+    "generator_a_examples": 4320,
+    "train_examples": 3024,
+    "validation_examples": 648,
+    "test_examples": 648,
+    "student_group_split": true,
+    "test_used_for_model_selection": false
+  },
+  "seed_variability_on_validation": {
+    "logistic_regression": {
+      "seeds": [
+        11,
+        23,
+        37,
+        53,
+        71
+      ],
+      "per_seed": [
+        {
+          "threshold": 0.5,
+          "examples": 648,
+          "confusion_matrix": {
+            "labels": [
+              "presence",
+              "absence"
+            ],
+            "rows_actual_columns_predicted": [
+              [
+                369,
+                15
+              ],
+              [
+                98,
+                166
+              ]
+            ]
+          },
+          "accuracy": 0.8256172839506173,
+          "precision_absence": 0.9171270718232044,
+          "recall_absence": 0.6287878787878788,
+          "f1_absence": 0.7460674157303371,
+          "specificity_presence": 0.9609375,
+          "brier_score": 0.13624194671568018,
+          "true_positives": 166,
+          "false_positives": 15,
+          "false_negatives": 98,
+          "true_negatives": 369
+        },
+        {
+          "threshold": 0.5,
+          "examples": 648,
+          "confusion_matrix": {
+            "labels": [
+              "presence",
+              "absence"
+            ],
+            "rows_actual_columns_predicted": [
+              [
+                363,
+                21
+              ],
+              [
+                90,
+                174
+              ]
+            ]
+          },
+          "accuracy": 0.8287037037037037,
+          "precision_absence": 0.8923076923076924,
+          "recall_absence": 0.6590909090909091,
+          "f1_absence": 0.7581699346405228,
+          "specificity_presence": 0.9453125,
+          "brier_score": 0.13321586772831526,
+          "true_positives": 174,
+          "false_positives": 21,
+          "false_negatives": 90,
+          "true_negatives": 363
+        },
+        {
+          "threshold": 0.5,
+          "examples": 648,
+          "confusion_matrix": {
+            "labels": [
+              "presence",
+              "absence"
+            ],
+            "rows_actual_columns_predicted": [
+              [
+                369,
+                15
+              ],
+              [
+                96,
+                168
+              ]
+            ]
+          },
+          "accuracy": 0.8287037037037037,
+          "precision_absence": 0.9180327868852459,
+          "recall_absence": 0.6363636363636364,
+          "f1_absence": 0.7516778523489933,
+          "specificity_presence": 0.9609375,
+          "brier_score": 0.13539081672968925,
+          "true_positives": 168,
+          "false_positives": 15,
+          "false_negatives": 96,
+          "true_negatives": 369
+        },
+        {
+          "threshold": 0.5,
+          "examples": 648,
+          "confusion_matrix": {
+            "labels": [
+              "presence",
+              "absence"
+            ],
+            "rows_actual_columns_predicted": [
+              [
+                363,
+                21
+              ],
+              [
+                89,
+                175
+              ]
+            ]
+          },
+          "accuracy": 0.8302469135802469,
+          "precision_absence": 0.8928571428571429,
+          "recall_absence": 0.6628787878787878,
+          "f1_absence": 0.7608695652173911,
+          "specificity_presence": 0.9453125,
+          "brier_score": 0.13357491459420867,
+          "true_positives": 175,
+          "false_positives": 21,
+          "false_negatives": 89,
+          "true_negatives": 363
+        },
+        {
+          "threshold": 0.5,
+          "examples": 648,
+          "confusion_matrix": {
+            "labels": [
+              "presence",
+              "absence"
+            ],
+            "rows_actual_columns_predicted": [
+              [
+                355,
+                29
+              ],
+              [
+                83,
+                181
+              ]
+            ]
+          },
+          "accuracy": 0.8271604938271605,
+          "precision_absence": 0.861904761904762,
+          "recall_absence": 0.6856060606060606,
+          "f1_absence": 0.7637130801687765,
+          "specificity_presence": 0.9244791666666666,
+          "brier_score": 0.140766675919618,
+          "true_positives": 181,
+          "false_positives": 29,
+          "false_negatives": 83,
+          "true_negatives": 355
+        }
+      ],
+      "mean_stddev": {
+        "accuracy": {
+          "mean": 0.8280864197530864,
+          "stddev": 0.001573771454812595
+        },
+        "precision_absence": {
+          "mean": 0.8964458911556095,
+          "stddev": 0.020575707594278757
+        },
+        "recall_absence": {
+          "mean": 0.6545454545454545,
+          "stddev": 0.02024301396346572
+        },
+        "f1_absence": {
+          "mean": 0.7560995696212042,
+          "stddev": 0.00640625487292324
+        },
+        "brier_score": {
+          "mean": 0.13583804433750227,
+          "stddev": 0.002707475774268874
+        }
+      }
+    },
+    "tiny_mlp": {
+      "seeds": [
+        11,
+        23,
+        37,
+        53,
+        71
+      ],
+      "per_seed": [
+        {
+          "threshold": 0.5,
+          "examples": 648,
+          "confusion_matrix": {
+            "labels": [
+              "presence",
+              "absence"
+            ],
+            "rows_actual_columns_predicted": [
+              [
+                366,
+                18
+              ],
+              [
+                91,
+                173
+              ]
+            ]
+          },
+          "accuracy": 0.8317901234567902,
+          "precision_absence": 0.9057591623036649,
+          "recall_absence": 0.6553030303030303,
+          "f1_absence": 0.7604395604395604,
+          "specificity_presence": 0.953125,
+          "brier_score": 0.13237340608018092,
+          "true_positives": 173,
+          "false_positives": 18,
+          "false_negatives": 91,
+          "true_negatives": 366
+        },
+        {
+          "threshold": 0.5,
+          "examples": 648,
+          "confusion_matrix": {
+            "labels": [
+              "presence",
+              "absence"
+            ],
+            "rows_actual_columns_predicted": [
+              [
+                364,
+                20
+              ],
+              [
+                90,
+                174
+              ]
+            ]
+          },
+          "accuracy": 0.8302469135802469,
+          "precision_absence": 0.8969072164948454,
+          "recall_absence": 0.6590909090909091,
+          "f1_absence": 0.759825327510917,
+          "specificity_presence": 0.9479166666666666,
+          "brier_score": 0.13341926088423167,
+          "true_positives": 174,
+          "false_positives": 20,
+          "false_negatives": 90,
+          "true_negatives": 364
+        },
+        {
+          "threshold": 0.5,
+          "examples": 648,
+          "confusion_matrix": {
+            "labels": [
+              "presence",
+              "absence"
+            ],
+            "rows_actual_columns_predicted": [
+              [
+                368,
+                16
+              ],
+              [
+                96,
+                168
+              ]
+            ]
+          },
+          "accuracy": 0.8271604938271605,
+          "precision_absence": 0.9130434782608695,
+          "recall_absence": 0.6363636363636364,
+          "f1_absence": 0.75,
+          "specificity_presence": 0.9583333333333334,
+          "brier_score": 0.13387649005582838,
+          "true_positives": 168,
+          "false_positives": 16,
+          "false_negatives": 96,
+          "true_negatives": 368
+        },
+        {
+          "threshold": 0.5,
+          "examples": 648,
+          "confusion_matrix": {
+            "labels": [
+              "presence",
+              "absence"
+            ],
+            "rows_actual_columns_predicted": [
+              [
+                369,
+                15
+              ],
+              [
+                96,
+                168
+              ]
+            ]
+          },
+          "accuracy": 0.8287037037037037,
+          "precision_absence": 0.9180327868852459,
+          "recall_absence": 0.6363636363636364,
+          "f1_absence": 0.7516778523489933,
+          "specificity_presence": 0.9609375,
+          "brier_score": 0.1327038635661456,
+          "true_positives": 168,
+          "false_positives": 15,
+          "false_negatives": 96,
+          "true_negatives": 369
+        },
+        {
+          "threshold": 0.5,
+          "examples": 648,
+          "confusion_matrix": {
+            "labels": [
+              "presence",
+              "absence"
+            ],
+            "rows_actual_columns_predicted": [
+              [
+                358,
+                26
+              ],
+              [
+                85,
+                179
+              ]
+            ]
+          },
+          "accuracy": 0.8287037037037037,
+          "precision_absence": 0.8731707317073171,
+          "recall_absence": 0.678030303030303,
+          "f1_absence": 0.7633262260127931,
+          "specificity_presence": 0.9322916666666666,
+          "brier_score": 0.13260233524995313,
+          "true_positives": 179,
+          "false_positives": 26,
+          "false_negatives": 85,
+          "true_negatives": 358
+        }
+      ],
+      "mean_stddev": {
+        "accuracy": {
+          "mean": 0.829320987654321,
+          "stddev": 0.001573771454812595
+        },
+        "precision_absence": {
+          "mean": 0.9013826751303886,
+          "stddev": 0.01580061817005886
+        },
+        "recall_absence": {
+          "mean": 0.653030303030303,
+          "stddev": 0.01563618745496233
+        },
+        "f1_absence": {
+          "mean": 0.7570537932624528,
+          "stddev": 0.005237269788161824
+        },
+        "brier_score": {
+          "mean": 0.13299507116726794,
+          "stddev": 0.0005625561343176955
+        }
+      }
+    }
+  },
+  "selected_architecture": "tiny_mlp",
+  "final_test_generator_a": {
+    "logistic_regression": {
+      "threshold": 0.5,
+      "examples": 648,
+      "confusion_matrix": {
+        "labels": [
+          "presence",
+          "absence"
+        ],
+        "rows_actual_columns_predicted": [
+          [
+            379,
+            13
+          ],
+          [
+            111,
+            145
+          ]
+        ]
+      },
+      "accuracy": 0.808641975308642,
+      "precision_absence": 0.9177215189873418,
+      "recall_absence": 0.56640625,
+      "f1_absence": 0.7004830917874395,
+      "specificity_presence": 0.9668367346938775,
+      "brier_score": 0.1444358173415347,
+      "true_positives": 145,
+      "false_positives": 13,
+      "false_negatives": 111,
+      "true_negatives": 379
+    },
+    "tiny_mlp": {
+      "threshold": 0.5,
+      "examples": 648,
+      "confusion_matrix": {
+        "labels": [
+          "presence",
+          "absence"
+        ],
+        "rows_actual_columns_predicted": [
+          [
+            370,
+            22
+          ],
+          [
+            96,
+            160
+          ]
+        ]
+      },
+      "accuracy": 0.8179012345679012,
+      "precision_absence": 0.8791208791208791,
+      "recall_absence": 0.625,
+      "f1_absence": 0.7305936073059361,
+      "specificity_presence": 0.9438775510204082,
+      "brier_score": 0.13766671174465558,
+      "true_positives": 160,
+      "false_positives": 22,
+      "false_negatives": 96,
+      "true_negatives": 370
+    },
+    "written_rule_baseline": {
+      "threshold": 0.5,
+      "examples": 648,
+      "confusion_matrix": {
+        "labels": [
+          "presence",
+          "absence"
+        ],
+        "rows_actual_columns_predicted": [
+          [
+            356,
+            36
+          ],
+          [
+            88,
+            168
+          ]
+        ]
+      },
+      "accuracy": 0.808641975308642,
+      "precision_absence": 0.8235294117647058,
+      "recall_absence": 0.65625,
+      "f1_absence": 0.7304347826086957,
+      "specificity_presence": 0.9081632653061225,
+      "brier_score": 0.15817901234567902,
+      "true_positives": 168,
+      "false_positives": 36,
+      "false_negatives": 88,
+      "true_negatives": 356
+    }
+  },
+  "distribution_shift_generator_b": {
+    "logistic_regression": {
+      "threshold": 0.5,
+      "examples": 2880,
+      "confusion_matrix": {
+        "labels": [
+          "presence",
+          "absence"
+        ],
+        "rows_actual_columns_predicted": [
+          [
+            1170,
+            104
+          ],
+          [
+            750,
+            856
+          ]
+        ]
+      },
+      "accuracy": 0.7034722222222223,
+      "precision_absence": 0.8916666666666667,
+      "recall_absence": 0.5330012453300125,
+      "f1_absence": 0.6671862821512081,
+      "specificity_presence": 0.9183673469387755,
+      "brier_score": 0.20397081467590186,
+      "true_positives": 856,
+      "false_positives": 104,
+      "false_negatives": 750,
+      "true_negatives": 1170
+    },
+    "tiny_mlp": {
+      "threshold": 0.5,
+      "examples": 2880,
+      "confusion_matrix": {
+        "labels": [
+          "presence",
+          "absence"
+        ],
+        "rows_actual_columns_predicted": [
+          [
+            1094,
+            180
+          ],
+          [
+            597,
+            1009
+          ]
+        ]
+      },
+      "accuracy": 0.7302083333333333,
+      "precision_absence": 0.8486122792262405,
+      "recall_absence": 0.6282689912826899,
+      "f1_absence": 0.7220035778175312,
+      "specificity_presence": 0.858712715855573,
+      "brier_score": 0.17741576031228187,
+      "true_positives": 1009,
+      "false_positives": 180,
+      "false_negatives": 597,
+      "true_negatives": 1094
+    },
+    "written_rule_baseline": {
+      "threshold": 0.5,
+      "examples": 2880,
+      "confusion_matrix": {
+        "labels": [
+          "presence",
+          "absence"
+        ],
+        "rows_actual_columns_predicted": [
+          [
+            1008,
+            266
+          ],
+          [
+            486,
+            1120
+          ]
+        ]
+      },
+      "accuracy": 0.7388888888888889,
+      "precision_absence": 0.8080808080808081,
+      "recall_absence": 0.6973848069738481,
+      "f1_absence": 0.748663101604278,
+      "specificity_presence": 0.7912087912087912,
+      "brier_score": 0.19305555555555556,
+      "true_positives": 1120,
+      "false_positives": 266,
+      "false_negatives": 486,
+      "true_negatives": 1008
+    }
+  },
+  "repeatability": {
+    "seed": 11,
+    "max_validation_probability_difference": 0.0
+  },
+  "five_test_errors": [
+    {
+      "student_id": "a_student_0283",
+      "session_number": 6,
+      "error_type": "false_negative",
+      "actual_absence": 1,
+      "predicted_absence": 0,
+      "score": 0.490913,
+      "features": {
+        "recent_attendance_rate": 0.2,
+        "consecutive_absences": 0.0,
+        "session_start_hour": 0.478261
+      },
+      "analysis": "Absence manquee malgre 20% de presence recente, 0 absence(s) consecutive(s) et un debut a 11 h; le bruit du generateur a inverse le signal."
+    },
+    {
+      "student_id": "a_student_0014",
+      "session_number": 1,
+      "error_type": "false_negative",
+      "actual_absence": 1,
+      "predicted_absence": 0,
+      "score": 0.485172,
+      "features": {
+        "recent_attendance_rate": 0.179437,
+        "consecutive_absences": 0.0,
+        "session_start_hour": 0.695652
+      },
+      "analysis": "Absence manquee malgre 18% de presence recente, 0 absence(s) consecutive(s) et un debut a 16 h; le bruit du generateur a inverse le signal."
+    },
+    {
+      "student_id": "a_student_0059",
+      "session_number": 5,
+      "error_type": "false_negative",
+      "actual_absence": 1,
+      "predicted_absence": 0,
+      "score": 0.480939,
+      "features": {
+        "recent_attendance_rate": 0.5,
+        "consecutive_absences": 0.2,
+        "session_start_hour": 0.347826
+      },
+      "analysis": "Absence manquee malgre 50% de presence recente, 1 absence(s) consecutive(s) et un debut a 8 h; le bruit du generateur a inverse le signal."
+    },
+    {
+      "student_id": "a_student_0317",
+      "session_number": 3,
+      "error_type": "false_negative",
+      "actual_absence": 1,
+      "predicted_absence": 0,
+      "score": 0.480939,
+      "features": {
+        "recent_attendance_rate": 0.5,
+        "consecutive_absences": 0.2,
+        "session_start_hour": 0.347826
+      },
+      "analysis": "Absence manquee malgre 50% de presence recente, 1 absence(s) consecutive(s) et un debut a 8 h; le bruit du generateur a inverse le signal."
+    },
+    {
+      "student_id": "a_student_0130",
+      "session_number": 10,
+      "error_type": "false_positive",
+      "actual_absence": 0,
+      "predicted_absence": 1,
+      "score": 0.525803,
+      "features": {
+        "recent_attendance_rate": 0.6,
+        "consecutive_absences": 0.4,
+        "session_start_hour": 0.608696
+      },
+      "analysis": "Fausse alerte avec 60% de presence recente, 2 absence(s) consecutive(s) et un debut a 14 h; l'etudiant synthetique a finalement ete present."
+    }
+  ],
+  "interpretation": "Les resultats mesurent surtout la capacite a retrouver les hypotheses des generateurs. Le generateur B change la population, les horaires et le bruit; aucun chiffre ne predit la performance sur une vraie promotion."
+}

@@ -26,6 +26,7 @@ const resetPasswordResult = ref(null)
 const rows = ref([])
 const importResult = ref(null)
 const deactivateMissing = ref(true)
+const auditLogs = ref([])
 
 const teachers = computed(() => users.value.filter((user) => user.role === 'enseignant'))
 
@@ -37,14 +38,16 @@ async function loadData() {
   loading.value = true
   error.value = ''
   try {
-    const [groupRecords, moduleRecords, userRecords] = await Promise.all([
+    const [groupRecords, moduleRecords, userRecords, logRecords] = await Promise.all([
       pb.collection('groupes').getFullList({ sort: 'nom' }),
       pb.collection('modules').getFullList({ sort: 'nom', expand: 'enseignants' }),
       getAdminUsers(),
+      pb.collection('audit_logs').getList(1, 100, { sort: '-heure_serveur', expand: 'auteur' }),
     ])
     groups.value = groupRecords
     modules.value = moduleRecords
     users.value = userRecords
+    auditLogs.value = logRecords.items
     userChanges.value = Object.fromEntries(userRecords.map((user) => [
       user.id,
       { role: user.role, groupe: user.groupe || '', actif: user.actif },
@@ -395,6 +398,31 @@ onMounted(loadData)
         </div>
       </div>
     </section>
+
+    <section class="admin-section">
+      <h2>Journal d’audit récent</h2>
+      <p class="muted">Les actions manuelles sur les présences et les décisions de justification sont horodatées côté serveur.</p>
+      <p v-if="auditLogs.length === 0" class="muted">Aucune action d’audit enregistrée.</p>
+      <div v-else class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Date serveur</th><th>Auteur</th><th>Action</th><th>Cible</th><th>Avant / après</th></tr>
+          </thead>
+          <tbody>
+            <tr v-for="log in auditLogs" :key="log.id">
+              <td>{{ new Date(log.heure_serveur).toLocaleString('fr-FR') }}</td>
+              <td>{{ log.expand?.auteur?.name || log.auteur }}</td>
+              <td>{{ log.action }}</td>
+              <td>{{ log.cible }}</td>
+              <td class="audit-values">
+                <small>Avant : {{ JSON.stringify(log.avant || {}) }}</small>
+                <small>Après : {{ JSON.stringify(log.apres || {}) }}</small>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
   </section>
 </template>
 
@@ -416,6 +444,8 @@ table { width: 100%; border-collapse: collapse; }
 th, td { padding: 0.6rem; border-bottom: 1px solid #dbe4ee; text-align: left; vertical-align: middle; }
 .checkbox-label { display: inline-flex; gap: 0.45rem; align-items: center; margin: 0.75rem 0; }
 .password-result { margin-top: 1rem; padding: 1rem; background: #fff8e6; border: 1px solid #f1d58a; border-radius: 6px; overflow-wrap: anywhere; }
+.audit-values { min-width: 240px; overflow-wrap: anywhere; }
+.audit-values small { display: block; margin: 0.2rem 0; }
 .success { color: #157347; }
 .error { color: #b42318; }
 @media (max-width: 680px) {
