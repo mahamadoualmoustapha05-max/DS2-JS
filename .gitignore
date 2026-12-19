@@ -7,6 +7,8 @@ backend/pb_data/
 backend/pocketbase.exe
 backend/pocketbase.zip
 backend/pb_public/
+backend/CHANGELOG.md
+backend/LICENSE.md
 
 # ML artifacts
 ml/dataset/*.tmp
